@@ -1,11 +1,10 @@
 const express = require('express');
 const Catalogo = require('../models/Catalogo');
-const Usuario = require('../models/Usuario');
 const Asignacion = require('../models/Asignacion');
 const { requiereSesion, requiereRol } = require('../middleware/auth');
 const multer = require('multer');
 const pdfParse = require('pdf-parse');
-const { GRUPO_VALIDO } = require('../utils/grupos');
+const { GRUPO_VALIDO, GRUPO_LIBRE } = require('../utils/grupos');
 
 const router = express.Router();
 router.use(requiereSesion);
@@ -132,7 +131,7 @@ function validarAsignacion(registro) {
   const grupo = String(registro.grupo || '').trim().toUpperCase();
   const profesor = String(registro.profesor || '').trim().replace(/\s+/g, ' ');
   const materia = String(registro.materia || '').trim().replace(/\s+/g, ' ');
-  if (!GRUPO_VALIDO.test(grupo)) throw new Error(`Grupo inválido: ${grupo || '(vacío)'}.`);
+  if (!GRUPO_LIBRE.test(grupo)) throw new Error(`Grupo inválido: ${grupo || '(vacío)'}.`);
   if (!profesor || profesor.length > 100) throw new Error('Revisa el nombre del profesor.');
   if (!materia || materia.length > 100 || esIngles(materia)) throw new Error('Revisa el nombre de la materia. Inglés no se puede importar.');
   return { grupo, profesor, materia, materiaNormalizada: normalizar(materia), actualizadoEn: new Date() };
@@ -261,22 +260,12 @@ router.delete('/asignaciones/:id', requiereRol('admin'), async (req, res) => {
 });
 
 // Cualquier usuario autenticado necesita consultar estas opciones al registrar.
+// Todos los alumnos reciben la lista completa (materias y profesores de todos los grupos).
 router.get('/', async (req, res) => {
-  let filtro = {};
-  let asignaciones = [];
-  if (req.usuario.rol === 'alumno') {
-    const usuario = await Usuario.findById(req.usuario.matricula, { grupo: 1 });
-    const grupo = (usuario?.grupo || '').trim().toUpperCase();
-    asignaciones = await Asignacion.find({ grupo }, { grupo: 1, materia: 1, profesor: 1 }).sort({ materia: 1 });
-    filtro = {
-      $or: [
-        { tipo: 'profesor' },
-        { tipo: 'materia', $or: [{ grupos: grupo }, { grupos: { $size: 0 } }, { grupos: { $exists: false } }] }
-      ]
-    };
-  }
-
-  const elementos = await Catalogo.find(filtro).sort({ tipo: 1, nombre: 1 });
+  const asignaciones = req.usuario.rol === 'alumno'
+    ? await Asignacion.find({}, { grupo: 1, materia: 1, profesor: 1 }).sort({ materia: 1 })
+    : [];
+  const elementos = await Catalogo.find({}).sort({ tipo: 1, nombre: 1 });
   res.json({
     materias: elementos.filter(e => e.tipo === 'materia'),
     profesores: elementos.filter(e => e.tipo === 'profesor'),

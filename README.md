@@ -1,5 +1,27 @@
 # Control de Asistencia — Bitácora
 
+## Práctica: servidor local (esta copia)
+
+Todo corre en una sola laptop, sin nube y sin Firebase:
+
+| Pieza | Dónde | Puerto |
+|---|---|---|
+| Gestor de base de datos (MongoDB 8, con usuarios y roles) | `servidor-db/` | 27018, solo dentro de la laptop |
+| API + aplicación web (Node/Express sirve `docs/`) | `backend/` | 3000, abierto a la red |
+| Dashboard de consumo de datos en tiempo real | `backend/dashboard/`, `backend/consumo.js` | 3001, solo dentro de la laptop |
+
+1. **Solo la primera vez:** doble clic en `preparar.bat`. Crea los usuarios de MongoDB, `backend/.env`,
+   usuarios y materias de ejemplo y `CREDENCIALES.txt` (no se sube a git).
+2. **Cada vez:** doble clic en `iniciar.bat`. Abre la ventana de MongoDB, arranca la API y abre el dashboard.
+   La consola y el dashboard muestran la dirección que abren los clientes (`http://<IP de la laptop>:3000`);
+   cambia con cada red.
+3. Para apagar: Ctrl+C en la ventana de la API y en la de MongoDB.
+
+El reporte de consumo queda en `backend/consumo/consumo_<fecha>.csv` (una fila por segundo). Desde el
+dashboard también se descarga el consumo por cliente. Requisitos: Node 22 y MongoDB Server 8 (`mongod` en el PATH).
+
+---
+
 App de control de asistencia docente. Migrada de Firebase a **MongoDB + API propia**.
 
 Las materias y los profesores se administran desde la pestaña **Catálogos**.

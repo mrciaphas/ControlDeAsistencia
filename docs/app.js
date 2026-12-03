@@ -1,10 +1,10 @@
 /* =========================================================================
    CONFIGURACIÓN DE LA API
    -------------------------------------------------------------------------
-   Cambia esto por la URL real de tu backend en Render, ej:
-   'https://bitacora-backend.onrender.com'
+   El mismo servidor entrega la página y la API, así que se usa la misma
+   dirección con la que se abrió la página (cambia según la red).
    ========================================================================= */
-const API_BASE = 'https://control-de-asistencia-l3e8.onrender.com';
+const API_BASE = '';
 
 /* =========================================================================
    ESTADO DE SESIÓN
@@ -417,9 +417,10 @@ async function cargarCatalogos({ forzar = false, materiaActual = '', profesorAct
 
 function actualizarProfesoresPorMateria(materiaForzada = '', profesorActual = '') {
   const materia = materiaForzada || document.getElementById('materia')?.value || '';
-  const profesores = (catalogosCache.asignaciones || [])
+  // Sin repetidos: la misma materia y profesor puede estar asignada a varios grupos.
+  const profesores = [...new Set((catalogosCache.asignaciones || [])
     .filter(a => a.materia === materia)
-    .map(a => ({ nombre: a.profesor }));
+    .map(a => a.profesor))].map(nombre => ({ nombre }));
   llenarSelectCatalogo(
     'maestro', profesores,
     materia ? 'Selecciona el profesor asignado' : 'Primero selecciona una materia',

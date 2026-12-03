@@ -2,14 +2,14 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const Usuario = require('../models/Usuario');
 const { requiereSesion, requiereRol } = require('../middleware/auth');
-const { GRUPO_VALIDO } = require('../utils/grupos');
+const { GRUPO_LIBRE } = require('../utils/grupos');
 const { passwordValida, mensajePassword } = require('../utils/password');
 
 const router = express.Router();
 
 // Solo letras y números para la matrícula: evita ids raros en Mongo
 // (nada de "/", comillas, etc. que rompían cosas o permitían inyección de HTML).
-const MATRICULA_VALIDA = /^[a-z0-9]{3,20}$/;
+const MATRICULA_VALIDA = /^[a-z0-9]{1,20}$/;
 
 router.use(requiereSesion);
 
@@ -31,13 +31,13 @@ router.post('/', requiereRol('admin'), async (req, res) => {
     return res.status(400).json({ error: 'Ingresa matrícula, nombre y contraseña temporal.' });
   }
   if (!MATRICULA_VALIDA.test(matricula)) {
-    return res.status(400).json({ error: 'La matrícula solo puede tener letras y números (3-20 caracteres).' });
+    return res.status(400).json({ error: 'La matrícula solo puede tener letras y números (1-20 caracteres).' });
   }
   if (!['alumno', 'admin', 'admin_lectura'].includes(rol)) {
     return res.status(400).json({ error: 'Rol inválido.' });
   }
-  if (rol === 'alumno' && !GRUPO_VALIDO.test(grupo)) {
-    return res.status(400).json({ error: 'El grupo debe usar una nomenclatura autorizada y dos dígitos válidos.' });
+  if (rol === 'alumno' && !GRUPO_LIBRE.test(grupo)) {
+    return res.status(400).json({ error: 'Escribe el grupo del alumno (hasta 10 letras, números, espacios o guiones).' });
   }
   if (!passwordValida(passwordTemp)) {
     return res.status(400).json({ error: mensajePassword });

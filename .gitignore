@@ -17,3 +17,8 @@ android/.idea/
 # Claves privadas de firma
 *.jks
 *.keystore
+# Práctica local
+CREDENCIALES.txt
+servidor-db/datos/
+servidor-db/logs/
+backend/consumo/

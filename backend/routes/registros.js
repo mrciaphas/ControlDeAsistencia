@@ -3,7 +3,6 @@ const Registro = require('../models/Registro');
 const Asignacion = require('../models/Asignacion');
 const Usuario = require('../models/Usuario');
 const { requiereSesion, requiereRol } = require('../middleware/auth');
-const { notificarFalta } = require('../services/notificaciones');
 
 const router = express.Router();
 router.use(requiereSesion);
@@ -58,13 +57,14 @@ router.post('/', async (req, res) => {
   const usuario = await Usuario.findById(req.usuario.matricula, { grupo: 1 });
   const grupoUsuario = (usuario?.grupo || '').trim().toUpperCase();
   const normalizar = valor => valor.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es-MX');
+  // Cualquier alumno puede reportar cualquier materia del catálogo, aunque sea de otro grupo;
+  // el registro se guarda con el grupo del alumno.
   const asignacionPermitida = await Asignacion.findOne({
-    grupo: grupoUsuario,
     materiaNormalizada: normalizar(materia),
     profesor: { $regex: new RegExp(`^${maestro.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }
   });
   if (!asignacionPermitida) {
-    return res.status(403).json({ error: 'Esa combinación de materia y profesor no está asignada a tu grupo.' });
+    return res.status(403).json({ error: 'Esa combinación de materia y profesor no existe en el catálogo.' });
   }
 
   // capturadoEn lo pone el servidor (Date.now del propio backend), nunca
@@ -83,15 +83,6 @@ router.post('/', async (req, res) => {
     }]
   });
 
-  // El registro no debe fallar aunque Firebase esté temporalmente fuera de servicio.
-  if (asistencia === 'falta') {
-    notificarFalta({
-      registroId: registro._id,
-      profesor: registro.maestro,
-      materia: registro.materia,
-      grupo: registro.grupo
-    }).catch(error => console.error('No se pudo enviar la notificación de falta:', error.message));
-  }
 
   res.status(201).json(registro);
 });
@@ -120,14 +111,6 @@ router.put('/:id', requiereRol('admin'), async (req, res) => {
   });
   await registro.save();
 
-  if (anterior.asistencia !== 'falta' && asistencia === 'falta') {
-    notificarFalta({
-      registroId: registro._id,
-      profesor: registro.maestro,
-      materia: registro.materia,
-      grupo: registro.grupo
-    }).catch(error => console.error('No se pudo enviar la notificación de falta:', error.message));
-  }
   res.json(registro);
 });
 

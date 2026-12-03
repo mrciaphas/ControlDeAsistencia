@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consumo de datos · Control de asistencia</title>
+<style>
+  :root {
+    color-scheme: light;
+    --fondo: #f4f4f2; --superficie: #ffffff; --borde: #e2e2de;
+    --texto: #191919; --texto-2: #666666; --rejilla: #ececea;
+    --serie-1: #257de0; --serie-2: #f47230;
+    --bien: #0a7d2c; --mal: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --fondo: #111111; --superficie: #191919; --borde: #2c2c2c;
+      --texto: #efefef; --texto-2: #9c9c9c; --rejilla: #262626;
+      --serie-1: #338ced; --serie-2: #e76624;
+      --bien: #3ccf63; --mal: #ff6b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto);
+    font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .sub { color: var(--texto-2); }
+  .estado { font-weight: 600; }
+  .estado.ok { color: var(--bien); } .estado.error { color: var(--mal); }
+  .tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; padding: 14px 16px; }
+  .urls { margin: 14px 0; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  .urls code { font-size: 18px; font-weight: 600; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi .etiqueta { color: var(--texto-2); font-size: 12px; }
+  .kpi .valor { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi .total { color: var(--texto-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .grupo-titulo { grid-column: 1 / -1; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2); margin-top: 4px; }
+  .graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .leyenda { display: flex; gap: 16px; color: var(--texto-2); font-size: 12px; margin-bottom: 6px; }
+  .leyenda span::before { content: ""; display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--c); }
+  .grafica { position: relative; height: 220px; }
+  .grafica svg { width: 100%; height: 100%; display: block; }
+  .grafica text { fill: var(--texto-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--superficie); border: 1px solid var(--borde);
+    border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15); white-space: nowrap; display: none; }
+  .tooltip i { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--borde); }
+  th { color: var(--texto-2); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; }
+  tr.inactivo td { color: var(--texto-2); }
+  .pie { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; color: var(--texto-2); }
+  a { color: var(--serie-1); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Consumo de datos en tiempo real</h1>
+      <div class="sub" id="subtitulo">Control de asistencia · conectando…</div>
+    </div>
+    <div class="estado" id="estado">…</div>
+  </header>
+
+  <div class="tarjeta urls">
+    <span class="sub">Los clientes (computadoras y celulares en la misma red) abren:</span>
+    <span id="urls"></span>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="graficas">
+    <div class="tarjeta">
+      <h2>Clientes ↔ API (bytes por segundo)</h2>
+      <div class="leyenda"><span style="--c: var(--serie-1)">Recibido de los clientes</span><span style="--c: var(--serie-2)">Enviado a los clientes</span></div>
+      <div class="grafica" id="graficaApi"></div>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Consumo por cliente</h2>
+    <table>
+      <thead><tr>
+        <th>IP del cliente</th><th>Último usuario</th><th>Estado</th><th class="num">Peticiones</th>
+        <th class="num">Recibido</th><th class="num">Enviado</th><th class="num">Ahora (↓ / ↑ por s)</th>
+        <th>Última petición</th><th class="num">Hace</th>
+      </tr></thead>
+      <tbody id="clientes"><tr><td colspan="9" class="sub">Todavía no se conecta ningún cliente.</td></tr></tbody>
+    </table>
+  </section>
+
+  <div class="pie">
+    <span id="bd"></span>
+    <span>Reporte: <a href="/consumo.csv">consumo por segundo (CSV)</a> · <a href="/clientes.csv">consumo por cliente (CSV)</a></span>
+    <span id="archivo"></span>
+    <span id="nota"></span>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function bytes(n) {
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  const u = ['B', 'KB', 'MB', 'GB'];
+  let i = 0;
+  while (Math.abs(n) >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return (i === 0 ? Math.round(n) : +n.toFixed(n < 10 ? 2 : 1)) + ' ' + u[i];
+}
+const num = (n, d = 0) => (n === null || n === undefined) ? '—' : n.toLocaleString('es-MX', { maximumFractionDigits: d, minimumFractionDigits: d });
+const hora = t => new Date(t).toLocaleTimeString('es-MX', { hour12: false });
+function hace(t) {
+  if (!t) return '—';
+  const s = Math.round((Date.now() - t) / 1000);
+  return s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : Math.floor(s / 3600) + ' h';
+}
+
+function kpi(etiqueta, valor, total) {
+  return `<div class="tarjeta kpi"><div class="etiqueta">${etiqueta}</div><div class="valor">${valor}</div><div class="total">${total || '&nbsp;'}</div></div>`;
+}
+
+// Gráfica de líneas en SVG: un eje, dos series, cruz + tooltip al pasar el mouse.
+// Máximo "redondo" en la misma unidad que se muestra (B, KB, MB), para que las 4 marcas salgan limpias.
+function techo(v) {
+  if (v <= 0) return 1024;
+  const u = v >= 1048576 ? 1048576 : v >= 1024 ? 1024 : 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v / u)));
+  return [1, 2, 4, 8, 10].map(m => m * p * u).find(m => m >= v);
+}
+
+function grafica(contenedor, filas, series) {
+  const ancho = contenedor.clientWidth, alto = contenedor.clientHeight;
+  const m = { izq: 64, der: 12, arr: 8, aba: 22 };
+  const w = ancho - m.izq - m.der, h = alto - m.arr - m.aba;
+  if (!filas.length || w <= 0) { contenedor.innerHTML = '<div class="sub">Esperando datos…</div>'; return; }
+  const t0 = filas[0].t, t1 = Math.max(filas[filas.length - 1].t, t0 + 1000);
+  const maximo = techo(Math.max(...filas.flatMap(f => series.map(s => f[s.campo] || 0))));
+  const x = t => m.izq + (t - t0) / (t1 - t0) * w;
+  const y = v => m.arr + h - (v / maximo) * h;
+
+  let svg = `<svg viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="${esc(series.map(s => s.nombre).join(' y '))} por segundo">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = maximo * i / 4;
+    svg += `<line x1="${m.izq}" x2="${ancho - m.der}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rejilla)" stroke-width="1"/>`;
+    svg += `<text x="${m.izq - 6}" y="${y(v) + 4}" text-anchor="end">${bytes(v)}/s</text>`;
+  }
+  for (let i = 0; i <= 3; i++) {
+    const t = t0 + (t1 - t0) * i / 3;
+    svg += `<text x="${x(t)}" y="${alto - 6}" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}">${hora(t)}</text>`;
+  }
+  for (const s of series) {
+    const puntos = filas.filter(f => f[s.campo] !== null).map(f => `${x(f.t).toFixed(1)},${y(f[s.campo]).toFixed(1)}`);
+    svg += `<polyline points="${puntos.join(' ')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  svg += `<line class="cruz" y1="${m.arr}" y2="${m.arr + h}" stroke="var(--texto-2)" stroke-width="1" visibility="hidden"/>`;
+  svg += series.map((s, i) => `<circle class="punto${i}" r="4" fill="${s.color}" stroke="var(--superficie)" stroke-width="2" visibility="hidden"/>`).join('');
+  svg += `<rect x="${m.izq}" y="${m.arr}" width="${w}" height="${h}" fill="transparent"/></svg><div class="tooltip"></div>`;
+  contenedor.innerHTML = svg;
+
+  const el = contenedor.querySelector('svg'), tip = contenedor.querySelector('.tooltip'), cruz = el.querySelector('.cruz');
+  const ocultar = () => { cruz.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; series.forEach((_, i) => el.querySelector('.punto' + i).setAttribute('visibility', 'hidden')); };
+  el.addEventListener('mouseleave', () => { delete contenedor.mx; ocultar(); });
+  el.addEventListener('mousemove', ev => { contenedor.mx = ev.clientX; mover(ev.clientX); });
+  // La gráfica se redibuja cada segundo: si el mouse sigue encima, el tooltip se conserva.
+  if (contenedor.mx !== undefined) mover(contenedor.mx);
+  function mover(clientX) {
+    const caja = el.getBoundingClientRect();
+    const px = (clientX - caja.left) * ancho / caja.width;
+    const t = t0 + (px - m.izq) / w * (t1 - t0);
+    let f = filas[0];
+    for (const g of filas) if (Math.abs(g.t - t) < Math.abs(f.t - t)) f = g;
+    cruz.setAttribute('x1', x(f.t)); cruz.setAttribute('x2', x(f.t)); cruz.setAttribute('visibility', 'visible');
+    series.forEach((s, i) => {
+      const p = el.querySelector('.punto' + i);
+      if (f[s.campo] === null) { p.setAttribute('visibility', 'hidden'); return; }
+      p.setAttribute('cx', x(f.t)); p.setAttribute('cy', y(f[s.campo])); p.setAttribute('visibility', 'visible');
+    });
+    tip.innerHTML = `<b>${hora(f.t)}</b><br>` + series.map(s => `<i style="background:${s.color}"></i>${s.nombre}: ${bytes(f[s.campo])}/s`).join('<br>');
+    tip.style.display = 'block';
+    const izq = x(f.t) / ancho * caja.width;
+    tip.style.left = Math.min(izq + 10, caja.width - tip.offsetWidth) + 'px';
+    tip.style.top = '4px';
+  }
+}
+
+let ultimosDatos = null;
+function pintar(d) {
+  ultimosDatos = d;
+  const ultimo = d.historial[d.historial.length - 1] || {};
+  const api = d.totales?.api || {}, mongo = d.totales?.mongo || {};
+  $('subtitulo').textContent = `Servidor: esta laptop · base de datos "${d.baseDeDatos}" · una muestra por segundo · desde las ${hora(d.inicio)}`;
+  $('estado').textContent = d.errorMongo ? '✗ MongoDB sin respuesta: ' + d.errorMongo : '✓ MongoDB conectado';
+  $('estado').className = 'estado ' + (d.errorMongo ? 'error' : 'ok');
+  $('urls').innerHTML = d.urls.length
+    ? d.urls.map(u => `<code>${esc(u.url)}</code> <span class="sub">(${esc(u.nombre)})</span>`).join(' &nbsp; ')
+    : '<span class="estado error">Sin red: conecta la laptop a un WiFi</span>';
+
+  $('kpis').innerHTML =
+    '<div class="grupo-titulo">Aplicación (clientes ↔ API)</div>' +
+    kpi('Recibido de clientes', bytes(ultimo.apiRx) + '/s', 'total ' + bytes(api.rx)) +
+    kpi('Enviado a clientes', bytes(ultimo.apiTx) + '/s', 'total ' + bytes(api.tx)) +
+    kpi('Peticiones', num(ultimo.apiPet) + '/s', 'total ' + num(api.peticiones)) +
+    kpi('Clientes activos', num(ultimo.clientesActivos), 'en el último minuto') +
+    '<div class="grupo-titulo">Gestor de base de datos (API ↔ MongoDB)</div>' +
+    kpi('Entrada a MongoDB', bytes(ultimo.mongoRx) + '/s', 'total ' + bytes(mongo.rx)) +
+    kpi('Salida de MongoDB', bytes(ultimo.mongoTx) + '/s', 'total ' + bytes(mongo.tx)) +
+    kpi('Operaciones', num(ultimo.mongoOps) + '/s', mongo.escrituras !== undefined ? num(mongo.escrituras) + ' escrituras' : '') +
+    kpi('Conexiones abiertas', num(ultimo.conexiones), 'API + monitoreo');
+
+  grafica($('graficaApi'), d.historial, [
+    { campo: 'apiRx', nombre: 'Recibido de los clientes', color: 'var(--serie-1)' },
+    { campo: 'apiTx', nombre: 'Enviado a los clientes', color: 'var(--serie-2)' }
+  ]);
+
+  $('clientes').innerHTML = d.clientes.length ? d.clientes.map(c => `
+    <tr class="${c.activo ? '' : 'inactivo'}">
+      <td>${esc(c.ip)}${c.ip === '127.0.0.1' ? ' <span class="sub">(esta laptop)</span>' : ''}</td>
+      <td>${esc(c.usuario) || '<span class="sub">sin sesión</span>'}</td>
+      <td>${c.activo ? '● activo' : '○ inactivo'}</td>
+      <td class="num">${num(c.peticiones)}</td>
+      <td class="num">${bytes(c.rx)}</td>
+      <td class="num">${bytes(c.tx)}</td>
+      <td class="num">${bytes(c.rxSeg)} / ${bytes(c.txSeg)}</td>
+      <td>${esc(c.ultimaRuta)}</td>
+      <td class="num">${hace(c.ultimo)}</td>
+    </tr>`).join('') : '<tr><td colspan="9" class="sub">Todavía no se conecta ningún cliente.</td></tr>';
+
+  $('bd').textContent = mongo.documentos !== undefined
+    ? `Base "${d.baseDeDatos}": ${num(mongo.documentos)} documentos, ${bytes(mongo.tamanoDatos)} de datos (${bytes(mongo.tamanoDisco)} en disco)`
+    : '';
+  $('archivo').textContent = 'Se guarda en backend/consumo/' + d.archivoCsv;
+  const p = d.monitoreoPorMuestra;
+  $('nota').textContent = p ? `MongoDB: ya se descuenta el tráfico del propio monitoreo (${bytes(p.rx)} de entrada y ${bytes(p.tx)} de salida por muestra).` : '';
+}
+
+async function actualizar() {
+  try {
+    const r = await fetch('/datos', { cache: 'no-store' });
+    pintar(await r.json());
+  } catch (e) {
+    $('estado').textContent = '✗ El servidor de la API está apagado';
+    $('estado').className = 'estado error';
+  }
+  setTimeout(actualizar, 1000);
+}
+window.addEventListener('resize', () => ultimosDatos && pintar(ultimosDatos));
+actualizar();
+</script>
+</body>
+</html>
