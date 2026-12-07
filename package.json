@@ -5,7 +5,9 @@
   "scripts": {
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
-    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "css:build": "tailwindcss -c docs/tailwind.config.js -i docs/tailwind.input.css -o docs/styles.css --minify",
+    "css:watch": "tailwindcss -c docs/tailwind.config.js -i docs/tailwind.input.css -o docs/styles.css --watch"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
@@ -14,6 +16,7 @@
     "@capacitor/push-notifications": "^7.0.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.4.3"
+    "@capacitor/cli": "^7.4.3",
+    "tailwindcss": "^3.4.17"
   }
 }

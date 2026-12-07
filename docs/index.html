@@ -3,41 +3,44 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B3B2A">
 <title>Supervisión Docente</title>
 <link rel="icon" type="image/png" href="./assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=11">
+<link rel="stylesheet" href="./styles.css?v=13">
 </head>
 <body class="login-mode">
 <div class="device" id="app">
 
   <header class="masthead">
-    <div class="masthead-top">
-      <img
-        class="utcj-logo"
-        src="./assets/logo.png"
-        alt="Logo de carrera de mecatronica de la UTCJ"
-      >
+    <div class="masthead-inner">
+      <div class="masthead-top">
+        <img
+          class="utcj-logo"
+          src="./assets/logo.png"
+          alt="Logo de la carrera de Mecatrónica de la UTCJ"
+        >
 
-      <div class="masthead-text">
-        <p class="eyebrow" id="mastheadEyebrow">
-          Supervisión Docente
-        </p>
-        <h1 id="mastheadTitle">Supervisión Docente</h1>
+        <div class="masthead-text">
+          <p class="eyebrow" id="mastheadEyebrow">
+            Supervisión Docente
+          </p>
+          <h1 id="mastheadTitle">Supervisión Docente</h1>
 
-        <p class="sub" id="mastheadSub">
-          Registro por grupo
-        </p>
+          <p class="sub" id="mastheadSub">
+            Registro por grupo
+          </p>
+        </div>
+
       </div>
 
-    </div>
-
-    <div class="user-chip" id="userChip" style="display:none;">
-      <span class="dot"></span>
-      <span id="userChipText"></span>
-      <span class="logout-link" onclick="handleLogout()">salir</span>
+      <div class="user-chip" id="userChip" style="display:none;">
+        <span class="dot"></span>
+        <span id="userChipText"></span>
+        <span class="logout-link" onclick="handleLogout()">salir</span>
+      </div>
     </div>
   </header>
 
@@ -45,50 +48,81 @@
 
     <!-- ===================== LOGIN ===================== -->
     <section class="view active" id="view-login">
-      <div class="card">
-        <p class="card-label">Acceso</p>
-        <label for="matricula" class="req">Matrícula</label>
-        <input type="text" id="matricula" placeholder="al252561" autocomplete="off">
+      <div class="auth-shell">
+        <div class="auth-hero">
+          <div class="auth-brand">
+            <img src="./assets/logo.png" alt="UTCJ">
+            <div>
+              <strong>Supervisión Docente</strong>
+              <small>UTCJ · Mecatrónica</small>
+            </div>
+          </div>
 
-        <label for="password" class="req">Contraseña</label>
-        <input type="password" id="password" placeholder="••••••••">
-        <p class="hint">Si es tu primer ingreso, usa la contraseña temporal que te dio el administrador.</p>
+          <div>
+            <h2>Control de asistencia docente</h2>
+            <p>Registra la clase del día desde cualquier dispositivo y consulta el historial del grupo.</p>
+          </div>
 
-        <div class="banner banner-error" id="loginError">Matrícula o contraseña incorrecta.</div>
+          <ul class="auth-points">
+            <li>Registro con foto de evidencia</li>
+            <li>Historial y correcciones con versiones</li>
+            <li>Datos en MongoDB, sin servicios en la nube</li>
+          </ul>
 
-        <div class="btn-block-group">
-          <button class="btn-primary" onclick="handleLogin()">Entrar</button>
+          <p class="auth-foot">Práctica · Base de datos remota</p>
         </div>
+
+        <form class="card auth-card" onsubmit="handleLogin(); return false;">
+          <p class="card-label">Acceso</p>
+          <label for="matricula" class="req">Matrícula</label>
+          <input type="text" id="matricula" placeholder="al252561" autocomplete="username">
+
+          <label for="password" class="req">Contraseña</label>
+          <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+          <p class="hint">Si es tu primer ingreso, usa la contraseña temporal que te dio el administrador.</p>
+
+          <div class="banner banner-error" id="loginError">Matrícula o contraseña incorrecta.</div>
+
+          <div class="btn-block-group">
+            <button type="submit" class="btn-primary">Entrar</button>
+          </div>
+        </form>
       </div>
     </section>
 
     <!-- ========= CAMBIO DE CONTRASEÑA OBLIGATORIO ===================== -->
     <section class="view" id="view-cambiarPassword">
-      <div class="card">
+      <form class="card" onsubmit="handleCambiarPassword(); return false;">
         <p class="card-label">Cambia tu contraseña</p>
-        <p style="font-size:13.5px; color:var(--text-soft); margin:0 0 4px;">
+        <p class="hint" style="margin-top:0; margin-bottom:16px;">
           Estás usando la contraseña temporal que te dio el administrador. Elige una propia para continuar.
         </p>
         <label for="cpNueva" class="req">Nueva contraseña</label>
-        <input type="password" id="cpNueva" placeholder="mínimo 6 caracteres">
+        <input type="password" id="cpNueva" placeholder="mínimo 6 caracteres" autocomplete="new-password">
         <label for="cpConfirmar" class="req">Confirmar contraseña</label>
-        <input type="password" id="cpConfirmar" placeholder="repítela">
+        <input type="password" id="cpConfirmar" placeholder="repítela" autocomplete="new-password">
         <div class="banner banner-error" id="cpError"></div>
         <div class="btn-block-group">
-          <button class="btn-primary" onclick="handleCambiarPassword()">Guardar y continuar</button>
+          <button type="submit" class="btn-primary">Guardar y continuar</button>
         </div>
-      </div>
+      </form>
     </section>
 
     <!-- ================= HOME ALUMNO ================= -->
     <section class="view" id="view-home">
       <div class="home-tile" onclick="goTo('registro')">
-        <div class="icon">＋</div>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
         <div><h3>Nuevo registro</h3><p>Anota la clase de hoy según el horario del grupo</p></div>
+        <span class="tile-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
       </div>
       <div class="home-tile" onclick="goTo('historial')">
-        <div class="icon">☰</div>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        </div>
         <div><h3>Mis registros</h3><p>Consulta lo que ya capturaste</p></div>
+        <span class="tile-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
       </div>
     </section>
 
@@ -141,7 +175,7 @@
 
         <label class="req">¿Se impartió la clase?</label>
         <div class="segmented" id="asistenciaSeg">
-          <button type="button" data-val="normal" onclick="selectAsistencia('normal')">normal</button>
+          <button type="button" data-val="normal" onclick="selectAsistencia('normal')">Normal</button>
           <button type="button" data-val="retardo" onclick="selectAsistencia('retardo')">Retardo</button>
           <button type="button" data-val="falta" onclick="selectAsistencia('falta')">Falta</button>
         </div>
@@ -169,20 +203,32 @@
     <!-- ===================== HOME ADMIN ===================== -->
     <section class="view" id="view-admin-home">
       <div class="home-tile" onclick="goTo('adminUsuarios')">
-        <div class="icon">☺</div>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
         <div><h3>Usuarios</h3><p>Alta de alumnos y administradores</p></div>
+        <span class="tile-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
       </div>
       <div class="home-tile" onclick="goTo('adminRegistros')">
-        <div class="icon">☰</div>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        </div>
         <div><h3>Todos los registros</h3><p>Ver, editar o eliminar cualquier registro</p></div>
+        <span class="tile-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
       </div>
       <div class="home-tile" onclick="goTo('adminAccesos')">
-        <div class="icon">◷</div>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
         <div><h3>Accesos</h3><p>Registro de inicios de sesión</p></div>
+        <span class="tile-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
       </div>
       <div class="home-tile" onclick="goTo('adminCatalogos')">
-        <div class="icon">≡</div>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>
+        </div>
         <div><h3>Materias y profesores</h3><p>Administrar opciones disponibles en los registros</p></div>
+        <span class="tile-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
       </div>
     </section>
 
@@ -354,17 +400,49 @@
   </main>
 
   <footer class="nav" id="navAlumno" style="display:none;">
-    <button onclick="goTo('home')" id="navHome"><span class="ic">⌂</span>Inicio</button>
-    <button onclick="goTo('registro')" id="navRegistro"><span class="ic">＋</span>Registrar</button>
-    <button onclick="goTo('historial')" id="navHistorial"><span class="ic">☰</span>Mis registros</button>
+    <div class="nav-brand">
+      <span class="nav-logo"><img src="./assets/logo.png" alt=""></span>
+      <span><strong>Supervisión</strong><small>Docente · UTCJ</small></span>
+    </div>
+    <button onclick="goTo('home')" id="navHome">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+      <span>Inicio</span>
+    </button>
+    <button onclick="goTo('registro')" id="navRegistro">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+      <span>Registrar</span>
+    </button>
+    <button onclick="goTo('historial')" id="navHistorial">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+      <span>Mis registros</span>
+    </button>
   </footer>
 
   <footer class="nav" id="navAdmin" style="display:none;">
-    <button onclick="goTo('admin-home')" id="navAdminHome"><span class="ic">⌂</span>Inicio</button>
-    <button onclick="goTo('adminUsuarios')" id="navAdminUsuarios"><span class="ic">☺</span>Usuarios</button>
-    <button onclick="goTo('adminRegistros')" id="navAdminRegistros"><span class="ic">☰</span>Registros</button>
-    <button onclick="goTo('adminAccesos')" id="navAdminAccesos"><span class="ic">◷</span>Accesos</button>
-    <button onclick="goTo('adminCatalogos')" id="navAdminCatalogos"><span class="ic">≡</span>Catálogos</button>
+    <div class="nav-brand">
+      <span class="nav-logo"><img src="./assets/logo.png" alt=""></span>
+      <span><strong>Supervisión</strong><small>Docente · UTCJ</small></span>
+    </div>
+    <button onclick="goTo('admin-home')" id="navAdminHome">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+      <span>Inicio</span>
+    </button>
+    <button onclick="goTo('adminUsuarios')" id="navAdminUsuarios">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+      <span>Usuarios</span>
+    </button>
+    <button onclick="goTo('adminRegistros')" id="navAdminRegistros">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+      <span>Registros</span>
+    </button>
+    <button onclick="goTo('adminAccesos')" id="navAdminAccesos">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <span>Accesos</span>
+    </button>
+    <button onclick="goTo('adminCatalogos')" id="navAdminCatalogos">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg></span>
+      <span>Catálogos</span>
+    </button>
   </footer>
 
 </div>
@@ -403,6 +481,6 @@
   </div>
 </div>
 
-<script src="./app.js?v=17"></script>
+<script src="./app.js?v=18"></script>
 </body>
 </html>
